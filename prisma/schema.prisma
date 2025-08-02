@@ -1,0 +1,286 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserType{
+  INDIVIDUAL
+  ORGANIZATION
+}
+
+// TODO : Quiz related models
+// TODO : Marketplace related models
+
+model User{
+  id String @id @unique
+  first_name String
+  last_name String
+  email String
+  profile_image String?
+  role UserType
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+  balance Int? @default(0)
+  attendees Attendees[]
+  recipent_transactions Transactions[] @relation(name: "recipent")
+  payer_transactions Transactions[] @relation(name: "payer")
+  videos Videos[]
+  video_likes Video_likes[]
+  video_views Video_views[]
+  questions_attempted Question_responses[]
+  seller Products[]
+  buyer Purchases[]
+  conversations Conversations[]
+  video_comments Video_comments[]
+}
+model Organization{
+  org_id String @id 
+  name String
+  description String
+  founder_name String
+  email String
+  phone String
+  address String
+  city String
+  state String
+  country String
+  events Event[]
+}
+
+enum eventMode {
+  OFFLINE
+  ONLINE
+}
+
+model Event{
+  event_id String @id  @default(cuid())
+  organizer_id String 
+  event_name String
+  event_description String
+  event_banner_url String?
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+  start_date DateTime? @db.Timestamp()
+  end_date  DateTime? @db.Timestamp()
+  address String
+  city String
+  state String
+  country String
+  pincode Int
+  mode eventMode
+  is_completed Boolean @default(false)
+  registrants_count Int @default(0)
+  attendees_count Int @default(0)
+  organizer Organization @relation(fields: [organizer_id],references: [org_id],onDelete: Cascade)
+  images Event_Images[]
+  attendees Attendees[]
+}
+
+model Event_Images{
+  event_img_id String @id @default(cuid())
+  event_id String
+  event_image_url String?
+  alt_text String?
+  event Event @relation(fields: [event_id],references: [event_id],onDelete:Cascade )
+}
+
+model Attendees{
+  id String @id @unique
+  event_id String
+  user_id String
+  is_present Boolean @default(false)
+  registered_at DateTime @db.Timestamp() @default(now())
+  event Event @relation(fields: [event_id],references: [event_id],onDelete: Cascade)
+  user User @relation(fields: [user_id],references: [id],onDelete: Cascade)
+}
+
+enum transaction_source {
+  EVENT_ATTENDED
+  PRODUCT_EXCHANGE
+  QUIZ_COMPLETED
+  VIDEO_UPLOADED
+}
+model Transactions{
+  transaction_id String @id @unique @default(cuid())
+  payer_id String
+  recipent_id String
+  date DateTime @default(now())
+  source transaction_source
+  amount Int
+  recipent User @relation(name: "recipent",fields: [recipent_id],references: [id],onDelete: Cascade)
+  payer User @relation(name : "payer", fields: [payer_id], references: [id],onDelete: Cascade)
+}
+
+
+// TODO : Define an enum of category
+// enum videoCategory {
+//   RENEWABLE_ENERGY
+//   ENERGY_EFFICIENCY
+//   WASTE_REDUCTION_AND_RECYCLING
+//   SUSTAINABLE_TRANSPORTATION
+//   SUSTAINABLE_AGRICULTURE_AND_FOOD
+//   WATER_CONSERVATION
+//   GREEN_BUILDING_AND_CONSTRUCTION
+//   SUSTAINABLE_FASHION
+//   SUSTAINABLE_LIVING
+//   EDUCATION
+//   COMMUNITY_INITIATIVES
+// }p
+
+model Videos{
+  video_id String @id @unique @default(cuid())
+  creator_id String 
+  title String
+  description String?
+  categories productCategory[]
+  thumbnail_img_url String?
+  video_url String
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+  like_count Int @default(0)
+  view_count Int @default(0)
+  comment_count Int @default(0)
+  user User @relation(fields: [creator_id],references: [id])
+  likes Video_likes[] 
+  comments Video_comments[]
+  views Video_views[]
+}
+
+model Video_likes{
+  like_id String @id @unique @default(cuid())
+  video_id String
+  user_id String 
+  liked_at DateTime @default(now())
+  video Videos @relation(fields: [video_id],references: [video_id],onDelete: Cascade)
+  user User @relation(fields : [user_id], references: [id], onDelete: Cascade)
+}
+
+model Video_comments{
+  comment_id String @id @unique @default(cuid())
+  video_id String
+  user_id String
+  comment String
+  commented_at DateTime @default(now())
+  video Videos @relation(fields: [video_id],references: [video_id],onDelete: Cascade)
+  user User @relation(fields: [user_id],references: [id], onDelete: Cascade)
+}
+
+model Video_views{
+  view_id String @id @unique @default(cuid())
+  video_id String
+  user_id String
+  viewed_at DateTime @default(now())
+  video Videos @relation(fields: [video_id],references: [video_id],onDelete: Cascade)
+  user User @relation(fields: [user_id] ,references: [id], onDelete: Cascade)
+}
+
+// TODO : Define a enum for PRODUCT categories
+enum productCategory {
+  RECYCLING_BOTTLES
+  BAGS
+  PLASTICS
+  CARDBOARDS
+  DIY
+  CLOTHES
+  PAPER
+  GLASS
+  ACCESSORIES
+  HOME_DECOR
+  ART_CRAFT
+}
+
+enum questionCategory {
+  WASTE_MANAGEMENT
+  SUSTAINABLE_SOLUTIONS
+  SUSTAINABLE_LIVING
+  CLIMATE_CHANGE
+  ENVIRONMENTAL_ACTIVISIM
+  BIODIVERSITY
+  CIRCULAR_ECONOMY
+  POLLUTION
+  SUSTAINABLE_PRODUCTS
+  RENEWABLE_ENERGY
+}
+
+enum questionDifficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+model Questions {
+  question_id String @id @unique @default(cuid())
+  question String
+  opt_1 String
+  opt_2 String
+  opt_3 String
+  opt_4 String
+  answer String
+  level questionDifficulty
+  points Int
+  category questionCategory
+  group Int
+  responses Question_responses[]
+}
+
+model Question_responses {
+  response_id String @id @default(cuid())
+  question_id String 
+  user_id String  
+  user_answer String
+  is_correct Boolean
+  is_attempted Boolean @default(false)
+  group Int
+  attempted_at DateTime @default(now())
+  user User @relation(fields: [user_id], references: [id],onDelete: Cascade)
+  questionData Questions @relation(fields: [question_id],references: [question_id],onDelete: Cascade)
+}
+
+model Products {
+  product_id String @id @unique @default(cuid())
+  seller_id String
+  name String
+  description String
+  price Int
+  is_sold Boolean @default(false)
+  categories productCategory[]
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+  // images Products_Images[]
+  images String[]
+  seller User @relation(fields: [seller_id],references: [id],onDelete: Cascade)
+  purchases Purchases[]
+}
+
+model Products_Images {
+  product_img_id String @id @unique @default(cuid())
+  product_id String
+  product_image_url String
+  image_name String
+  // product Products @relation(fields: [product_id],references: [product_id],onDelete: Cascade)
+}
+
+model Purchases {
+  id String @id @unique @default(cuid())
+  buyer_id String
+  product_id String
+  purchased_at DateTime @default(now())
+  buyer User @relation(fields: [buyer_id],references: [id],onDelete: Cascade)
+  products Products @relation(fields: [product_id],references: [product_id],onDelete: Cascade)
+}
+
+model Conversations {
+  id String @id @unique @default(cuid())
+  user_id String
+  title String?
+  resource_url String
+  prompt String
+  ai_response String
+  categories productCategory[]
+  created_at DateTime @default(now())
+  user User @relation(fields: [user_id],references: [id],onDelete: Cascade)
+}
